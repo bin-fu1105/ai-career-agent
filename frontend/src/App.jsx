@@ -1,48 +1,68 @@
 import { useState } from "react";
 import axios from "axios";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import "./App.css";
 
 function App() {
   const [question, setQuestion] = useState("");
-  const [result, setResult] = useState(null);
+  const [answer, setAnswer] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   async function handleSearch() {
-    const response = await axios.post(
-      "http://127.0.0.1:8000/career/search",
-      {
-        question: question,
-      }
-    );
+    setLoading(true);
+    setError("");
+    setAnswer("");
 
-    setResult(response.data);
+    try {
+      const response = await axios.post(
+        "http://127.0.0.1:8000/career/search",
+        {
+          question: question,
+        }
+      );
+
+      setAnswer(response.data.answer);
+    } catch (err) {
+      const detail = err.response?.data?.detail;
+      setError(
+        typeof detail === "string"
+          ? detail
+          : err.message || "Failed to get a response from the Career Agent."
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
-    <div>
+    <div className="app">
       <h1>AI Career Agent</h1>
 
       <textarea
         placeholder="What kind of job are you looking for?"
         value={question}
         onChange={(e) => setQuestion(e.target.value)}
+        rows={6}
+        disabled={loading}
       />
 
-      <br />
-
-      <button onClick={handleSearch}>
-        Search
+      <button onClick={handleSearch} disabled={loading}>
+        {loading ? "Thinking..." : "Search / Ask AI"}
       </button>
 
-      {result && (
-        <div>
-          <h2>Result</h2>
+      {error && <p className="error">{error}</p>}
 
-          <p>
-            <strong>Question:</strong> {result.question}
-          </p>
+           {answer && (
+        <div className="result">
+          <h2>Answer</h2>
 
-          <p>
-            <strong>Message:</strong> {result.message}
-          </p>
+          <div className="answer">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              {answer}
+            </ReactMarkdown>
+          </div>
         </div>
       )}
     </div>
