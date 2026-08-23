@@ -1,16 +1,40 @@
 import { useState } from "react";
 import axios from "axios";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import AgentTrace from "./AgentTrace";
-import ExamplePrompts from "./ExamplePrompts";
+import AgentWorkflow from "./AgentWorkflow";
+import AnswerCard from "./AnswerCard";
+import Hero from "./Hero";
 import JobCard from "./JobCard";
+import Navbar from "./Navbar";
+import QueryCard from "./QueryCard";
 import "./App.css";
+
+const EXAMPLES = [
+  {
+    label: "Find jobs",
+    text: "I want to find an AI Engineer job in London",
+  },
+  {
+    label: "Skill gap",
+    text: "I know Python, PyTorch and FastAPI. What skills am I missing for an AI Engineer role?",
+  },
+  {
+    label: "Interview advice",
+    text: "How should I prepare for an AI Engineer interview?",
+  },
+];
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000").replace(
   /\/$/,
   ""
 );
+
+function scrollToId(id) {
+  const node = document.getElementById(id);
+  if (node) {
+    node.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
 
 function App() {
   const [question, setQuestion] = useState("");
@@ -69,81 +93,68 @@ function App() {
     }
   }
 
+  function handleDemo() {
+    setQuestion(EXAMPLES[0].text);
+    scrollToId("ask");
+  }
+
   const searchedJobs = toolCalls.some((call) => call.name === "search_jobs");
-  const canSubmit = Boolean(question.trim()) && !loading;
 
   return (
-    <div className="app">
-      <header className="app-header">
-        <h1>AI Career Agent</h1>
-        <p className="app-subtitle">
-          Ask for jobs, skill gaps, or interview advice. The agent chooses
-          tools and does not invent listings.
-        </p>
-      </header>
+    <div className="app-shell" id="top">
+      <Navbar />
 
-      <ExamplePrompts onSelect={setQuestion} disabled={loading} />
+      <main className="app">
+        <Hero onAsk={() => scrollToId("ask")} onDemo={handleDemo} />
 
-      <textarea
-        placeholder="What kind of job are you looking for?"
-        value={question}
-        onChange={(e) => setQuestion(e.target.value)}
-        onKeyDown={handleKeyDown}
-        rows={6}
-        disabled={loading}
-      />
+        <AgentWorkflow
+          loading={loading}
+          toolCalls={toolCalls}
+          hasResult={hasResult}
+        />
 
-      <button onClick={handleSearch} disabled={!canSubmit}>
-        {loading ? "Agent is working…" : "Search / Ask AI"}
-      </button>
+        <QueryCard
+          question={question}
+          onQuestionChange={setQuestion}
+          onSubmit={handleSearch}
+          onKeyDown={handleKeyDown}
+          loading={loading}
+          examples={EXAMPLES}
+        />
 
-      {loading && (
-        <p className="loading" aria-live="polite">
-          The agent is deciding whether to search jobs, analyze skills, or
-          answer directly…
-        </p>
-      )}
+        {error && (
+          <div className="error" role="alert">
+            <p>{error}</p>
+            {errorRequestId && (
+              <p className="error-request-id">request_id: {errorRequestId}</p>
+            )}
+          </div>
+        )}
 
-      {error && (
-        <div className="error" role="alert">
-          <p>{error}</p>
-          {errorRequestId && (
-            <p className="error-request-id">request_id: {errorRequestId}</p>
+        <div id="results" className="results">
+          {hasResult && <AgentTrace toolCalls={toolCalls} />}
+
+          <AnswerCard answer={answer} toolCalls={toolCalls} />
+
+          {hasResult && searchedJobs && jobs.length === 0 && (
+            <div className="jobs-empty">
+              <h2>Jobs</h2>
+              <p>No live listings for this query.</p>
+            </div>
+          )}
+
+          {jobs.length > 0 && (
+            <div className="jobs">
+              <h2>Live roles</h2>
+              <div className="job-list">
+                {jobs.map((job, index) => (
+                  <JobCard key={job.url || `${job.job}-${index}`} job={job} />
+                ))}
+              </div>
+            </div>
           )}
         </div>
-      )}
-
-      {hasResult && <AgentTrace toolCalls={toolCalls} />}
-
-      {answer && (
-        <div className="result">
-          <h2>Answer</h2>
-
-          <div className="answer">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {answer}
-            </ReactMarkdown>
-          </div>
-        </div>
-      )}
-
-      {hasResult && searchedJobs && jobs.length === 0 && (
-        <div className="jobs-empty">
-          <h2>Jobs</h2>
-          <p>No live listings for this query.</p>
-        </div>
-      )}
-
-      {jobs.length > 0 && (
-        <div className="jobs">
-          <h2>Jobs</h2>
-          <div className="job-list">
-            {jobs.map((job, index) => (
-              <JobCard key={job.url || `${job.job}-${index}`} job={job} />
-            ))}
-          </div>
-        </div>
-      )}
+      </main>
     </div>
   );
 }

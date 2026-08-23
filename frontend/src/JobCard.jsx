@@ -26,11 +26,13 @@ function JobCard({ job }) {
 
   return (
     <article className="job-card">
+      <p className="job-card-source">Live listing · Adzuna</p>
       <h3 className="job-card-title">{job.job || "Untitled role"}</h3>
       {job.company && <p className="job-card-company">{job.company}</p>}
-      {job.location && <p className="job-card-location">{job.location}</p>}
-      {salary && <p className="job-card-salary">{salary}</p>}
-      <p className="job-card-source">Live listing · Adzuna</p>
+      <div className="job-card-meta">
+        {job.location && <p className="job-card-location">{job.location}</p>}
+        {salary && <p className="job-card-salary">{salary}</p>}
+      </div>
       {job.url && (
         <a
           className="job-card-link"

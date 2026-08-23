@@ -14,7 +14,7 @@ function AgentTrace({ toolCalls }) {
 
   return (
     <section className="agent-trace" aria-label="Agent tools">
-      <h2>Agent</h2>
+      <h2>Tools used</h2>
       {calls.length === 0 ? (
         <p className="agent-trace-empty">
           No tools used — answered from the model only.
