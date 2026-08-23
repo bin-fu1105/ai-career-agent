@@ -83,7 +83,12 @@ def test_run_career_agent_search_jobs_only(mock_create, mock_search, mock_gap):
             "input": {"keyword": "AI Engineer", "location": "London"},
         }
     ]
-    mock_search.assert_called_once_with(keyword="AI Engineer", location="London")
+    mock_search.assert_called_once_with(
+        keyword="AI Engineer",
+        location="London",
+        country=None,
+        salary_min=None,
+    )
     mock_gap.assert_not_called()
     assert mock_create.call_count == 2
 
@@ -187,7 +192,12 @@ def test_run_career_agent_both_tools(mock_create, mock_search, mock_gap):
             },
         },
     ]
-    mock_search.assert_called_once_with(keyword="AI Engineer", location="London")
+    mock_search.assert_called_once_with(
+        keyword="AI Engineer",
+        location="London",
+        country=None,
+        salary_min=None,
+    )
     mock_gap.assert_called_once_with(
         background="Python and PyTorch",
         target_role="AI Engineer",

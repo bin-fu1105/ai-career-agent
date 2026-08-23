@@ -41,6 +41,10 @@ SYSTEM_PROMPT = (
     "When the user wants to find jobs, openings, or hiring companies, "
     "you MUST call the search_jobs tool before answering. "
     "Do not invent job listings. Extract keyword and location from the question. "
+    "When calling search_jobs, always set country from the location: "
+    "Chinese cities such as 杭州, 上海, 北京, 深圳, 广州 use country=\"cn\"; "
+    "UK cities such as London or Manchester use country=\"gb\"; "
+    "US cities such as New York or San Francisco use country=\"us\". "
     "When the user asks about skill gaps, missing skills, or what to learn "
     "for a target role, you MUST call the analyze_skill_gap tool. "
     "Extract background and target_role from the question. "
@@ -56,7 +60,11 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "search_jobs",
-            "description": "Search for job opportunities.",
+            "description": (
+                "Search for job opportunities. Always infer country from location: "
+                "杭州/上海/北京/深圳/广州 -> cn; London/Manchester -> gb; "
+                "New York/San Francisco -> us."
+            ),
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -66,7 +74,26 @@ TOOLS = [
                     },
                     "location": {
                         "type": "string",
-                        "description": "The job location.",
+                        "description": (
+                            "The job city or region as the user said it, "
+                            "for example 杭州 or London."
+                        ),
+                    },
+                    "country": {
+                        "type": "string",
+                        "description": (
+                            "Required ISO country code inferred from location: "
+                            "cn for Chinese cities (杭州, 上海, 北京, 深圳, 广州); "
+                            "gb for UK cities (London, Manchester); "
+                            "us for US cities (New York, San Francisco)."
+                        ),
+                    },
+                    "salary_min": {
+                        "type": "number",
+                        "description": (
+                            "Minimum salary the user asked for, as a number. "
+                            "Omit if the user did not mention pay."
+                        ),
                     },
                 },
                 "required": ["keyword", "location"],
@@ -146,6 +173,8 @@ def run_career_agent(question: str, request_id: str | None = None) -> dict:
                 result = search_jobs(
                     keyword=tool_input["keyword"],
                     location=tool_input["location"],
+                    country=tool_input.get("country"),
+                    salary_min=tool_input.get("salary_min"),
                 )
                 jobs = _jobs_from_tool_result(result)
             elif tool_call.function.name == "analyze_skill_gap":

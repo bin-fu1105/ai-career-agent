@@ -32,7 +32,7 @@ def _adzuna_item(
     return item
 
 
-@patch("tools.job_search.requests.get")
+@patch("providers.adzuna_provider.requests.get")
 def test_search_jobs_parses_adzuna_results(mock_get):
     response = Mock()
     response.status_code = 200
@@ -56,7 +56,7 @@ def test_search_jobs_parses_adzuna_results(mock_get):
     assert mock_get.call_args.kwargs["timeout"] == 10
 
 
-@patch("tools.job_search.requests.get")
+@patch("providers.adzuna_provider.requests.get")
 def test_search_jobs_empty_results(mock_get):
     response = Mock()
     response.status_code = 200
@@ -69,7 +69,7 @@ def test_search_jobs_empty_results(mock_get):
     assert "No jobs found" in result["message"]
 
 
-@patch("tools.job_search.requests.get")
+@patch("providers.adzuna_provider.requests.get")
 def test_search_jobs_timeout(mock_get):
     mock_get.side_effect = requests.Timeout()
 
